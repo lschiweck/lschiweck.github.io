@@ -40,7 +40,7 @@ window.SITE_CONFIG = {
       setcon:  { title: "setcon/",  page: "setcon/",  paper: "setcon/paper/setcon.pdf",   arxiv: "2611.32548", primaryClass: "cs.CV",
                 code: "", model: "https://huggingface.co/lschiweck/SetCon", data: "https://huggingface.co/datasets/lschiweck/SetCon-eval" },
       minpair: { title: "minpair/", page: "minpair/", paper: "minpair/paper/minpair.pdf", arxiv: "2611.32549", primaryClass: "cs.CV",
-                code: "", model: "", data: "" },
+                code: "", model: "https://huggingface.co/lschiweck/MinPair", data: "" },
       // GI VR/AR Workshop 2026 (LNI), published: DOI 10.18420/givrar2026_12 (GI Digital Library)
       npc:     { title: "https://doi.org/10.18420/givrar2026_12", paper: "https://doi.org/10.18420/givrar2026_12", code: "https://github.com/lschiweck/LLM-NPC-Agents", video: "https://youtu.be/Z-WZ-Prl8bI" },
       concert: { title: "https://arxiv.org/abs/2610.35816", paper: "", arxiv: "2610.35816", primaryClass: "cs.MM" },
