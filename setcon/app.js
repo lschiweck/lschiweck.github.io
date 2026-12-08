@@ -250,7 +250,8 @@
     const sideWord = () => S.site.side === "R" ? "right " : S.site.side === "L" ? "left " : "";
     const payoff = () => { $("payoff").textContent = S.N === 1 ? "Same movement, one mounting" : `Same movement, ${S.N} mountings`; };   // v8: the one line of the figure, the label of the slider
     let curWin = 0;                                                            // the clip's 10-s window (kept for the clock below)
-    const tag = () => { payoff(); };
+    let onTag = null;                                                         // v455: the reads card follows every change of activity, site and window
+    const tag = () => { payoff(); if (onTag) onTag(); };
     const legend = () => { $("legOthersWrap").hidden = S.N < 2; $("legOthers").textContent = S.N > 2 ? `the other ${S.N - 1}` : "the other one"; };
     const applySig = () => { const key = sigKey(), L = H.limits[key]; raw = sig.get(key); x9 = x9s.get(key) || null; [rowsAcc, rowsAccC].forEach((rows) => rows.forEach((r) => { r.lim = L.acc; })); [rowsGyr, rowsGyrC].forEach((rows) => rows.forEach((r) => { r.lim = L.gyr; })); scope.invalidate(); scope.draw(clock.t); if (!x9) { const my = key; loadX9(key).then(() => { if (sigKey() === my) applySig(); }).catch((e) => { console.error(e); const en = $("encNote"); en.hidden = false; en.textContent = "The encoder input for this activity and body site is not available."; }); } };
     $("zeroEncSwitch").addEventListener("change", (e) => { zeroRef = e.target.checked; scope.invalidate(); scope.draw(clock.t); });
@@ -301,7 +302,11 @@
       g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(255,255,255,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
     const disc = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ color: 0x000000, map: discTex, transparent: true, depthWrite: false, opacity: 0.2 }));
     disc.rotation.x = -Math.PI / 2; disc.renderOrder = -1; sc3.add(disc);
-    function resize() { const r = host.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); if (B && !raf) renderViews(); }
+    function resize() { const r = host.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height;
+      // v455: beside the takes panel (desktop) the picture moves right by a fifth of the stage; the camera itself is unchanged
+      const sh = $("reads") && matchMedia("(min-width: 761px)").matches ? Math.round(0.2 * r.width) : 0;
+      if (sh) camera.setViewOffset(r.width, r.height, -sh, 0, r.width, r.height); else camera.clearViewOffset();
+      camera.updateProjectionMatrix(); if (B && !raf) renderViews(); }
     new ResizeObserver(resize).observe(host); resize();
     const theme3 = () => { const d = isDark(); bodyMat.color.set(d ? 0x8a8d95 : 0xe6e3dd); stepMat.color.set(d ? 0x1c1d24 : 0x4a4740); edgeMat.color.set(d ? 0x62636e : 0x6b675f); floor.material.opacity = d ? 0.55 : 0.28; hemi.groundColor.set(d ? 0x303238 : 0x8a8782); hemi.intensity = d ? 0.5 : 0.55;
       gridMat.uniforms.uCol.value.set(css("--ink-3")); gridMat.uniforms.uA.value = d ? 0.3 : 0.24; disc.material.opacity = d ? 0.42 : 0.2; };
@@ -573,7 +578,7 @@
       const win = clock.t >= 10 ? 1 : 0; if (win !== curWin) { curWin = win; tag(); }                   // the narration describes 10-s windows
       if (S.auto !== false) setViewT(autoView());                                                        // 2 s whole body, then the zoom
       B.mixer.setTime(clock.t); B.body.updateMatrixWorld(true);
-      placeFloor(looped || wrapped, dt); placeDevices(); pulse(clock.t);
+      placeFloor(looped || wrapped, dt); placeDevices(); pulse(clock.t); reads.tick(dt);
       camUpdate(dt, now);
       key.position.set(cam.root.x + 1.6, cam.root.y + 3.2, cam.root.z + 1.9); key.target.position.copy(cam.root);
       renderViews();
@@ -611,6 +616,107 @@
     }
     actSel.addEventListener("change", () => setAct(actSel.value));
     siteSel.addEventListener("change", () => setSiteId(siteSel.value));
+
+    // ---- v455 (08.12.2026): the GIF's three takes on this body (data/reads.json, tools/build_reads455.py; model outputs of
+    //      score455.py / lm455.py on the page's own signals, nothing typed by hand):
+    //      1 "Wear it anywhere"      the tour's sites of this activity as chips, "on the <site>", the strongest class as a big
+    //                                word, the bars, how many of the slider's N mountings give the same answer
+    //      2 "Any text is a class"   the eight classes typed row by row, then their bars; a class that is no class of the 13
+    //                                datasets is marked
+    //      3 "Ask in plain language" SetCon-LM's answer for the current 10-s window, typed
+    //      The tour: take 1 on every tour site of the activity (4 s each), takes 2 and 3 on the last one, then the next
+    //      activity (its body loads during take 3). A choice in a menu, the slider or a drag ends the tour; the takes then
+    //      keep cycling on the chosen site. A click on a take's tab holds that take. Reduced motion: no tour, no typing.
+    const reads = (() => {
+      const el = $("reads"); if (!el) return { sync() {}, tick() {} };
+      const q = (s) => el.querySelector(s), qa = (s) => [...el.querySelectorAll(s)];
+      const T1 = 4.0, T2 = 6.5, CPS2 = 70, CPS3 = 34, TAKE = { 1: "Wear it anywhere", 2: "Any text is a class", 3: "Ask in plain language" };
+      let R = null, shown = "", ph = 1, phT = 0, held = 0, ty = { s: "", n: 0, acc: 0 }, rows2 = [];
+      const tour = { on: !REDUCED, acc: 0, pre: false };
+      const key = () => `${S.act.id}|${S.site.id}`;
+      const siteWord = (st) => siteName(st).toLowerCase();
+      const pctTxt = (p) => p < 0.01 ? `<1${NBSP}%` : `${Math.round(p * 100)}${NBSP}%`;
+      const chipSites = () => { const l = [...((R && R.tour[S.act.id]) || [])]; if (!l.includes(S.site.id)) l.push(S.site.id); return l; };
+      function showPh(n) {
+        ph = n; phT = 0;
+        el.dataset.ph = n; q(".rd-take").textContent = TAKE[n];
+        qa(".rd-tabs button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.ph === n)));
+        const r = R && R.reads[key()]; if (!r) return;
+        if (n === 2) {                                                      // the eight classes, typed row by row, bars after
+          const t = q(".rd-trows"), w = Math.max(...r.p), win = r.p.indexOf(w);
+          t.classList.remove("grown");
+          t.innerHTML = R.classes.map((c, i) => `<div class="rd-row${i === win ? " win" : ""}"><span class="rd-c"><span class="rd-ty"></span>${i === win && !R.in_dataset[i] ? `<em class="rd-new">not in any dataset</em>` : ""}</span><span class="rd-bar"><i style="width:${Math.max(1.5, r.p[i] / w * 100).toFixed(1)}%"></i></span><span class="rd-p">${pctTxt(r.p[i])}</span></div>`).join("");
+          rows2 = qa(".rd-trows .rd-ty"); ty = { s: "", n: 0, acc: REDUCED ? 1e9 : 0 }; type2(0);
+        }
+        if (n === 3) {
+          const a = r.qa[curWin];
+          q(".rd-dev").textContent = `the ${siteWord(S.site)} device`; q(".rd-q span").textContent = a.q;
+          ty = { s: a.a, n: REDUCED ? a.a.length : 0, acc: 0 }; q(".rd-a").textContent = ty.s.slice(0, ty.n); el.classList.toggle("typing", ty.n < ty.s.length);
+        } else el.classList.remove("typing");
+      }
+      function type2(dt) {                                                  // take 2: all rows' text grows together, row by row in order
+        ty.acc += dt; let left = Math.floor(ty.acc * CPS2);
+        R.classes.forEach((c, i) => { const n = Math.max(0, Math.min(c.length, left)); left -= c.length; if (rows2[i] && rows2[i].textContent.length !== n) rows2[i].textContent = c.slice(0, n); });
+        if (left >= 0) q(".rd-trows").classList.add("grown");
+      }
+      function fill1() {                                                    // take 1 for the current activity and site
+        const r = R.reads[key()]; if (!r) return;
+        const done = chipSites(), i = done.indexOf(S.site.id);
+        q(".rd-chips").innerHTML = done.map((sid, k) => { const st = sites.find((x) => x.id === sid); return `<span class="rd-chip${sid === S.site.id ? " on" : k < i && tour.on ? " done" : ""}">${k < i && tour.on ? "✓ " : ""}${siteWord(st)}</span>`; }).join("");
+        q(".rd-on").textContent = `on the ${siteWord(S.site)}`;
+        q(".rd-word").textContent = r.top[0][0];
+        const w = r.top[0][1];
+        q(".rd-ph[data-ph='1'] .rd-rows").innerHTML = r.top.map(([c, p], k) => `<div class="rd-row${k === 0 ? " win" : ""}"><span class="rd-c">${c}</span><span class="rd-bar"><i style="width:${Math.max(1.5, p / w * 100).toFixed(1)}%"></i></span><span class="rd-p">${pctTxt(p)}</span></div>`).join("");
+      }
+      function agree() {
+        const r = R && R.reads[key()]; if (!r) return;
+        const same = [...r.same.slice(0, S.N)].filter((c) => c === "1").length;   // the slider's N mountings: how many give the solid device's answer
+        q(".rd-agree").textContent = S.N === 1 ? "one mounting shown" : `same answer on ${same} of ${S.N} mountings`;
+      }
+      function sync() {                                                     // activity, site, 10-s window or N changed
+        if (!R) return;
+        const r = R.reads[key()];
+        if (!r || !r.show) { el.classList.remove("on"); host.classList.remove("rd-on"); shown = ""; return; }   // only where SetCon reads the clip right and the answers passed the check (reads.json show)
+        agree();
+        const k = key(); if (k === shown) return;                          // a new 10-s window: the next take 3 answers for it
+        shown = k; fill1(); el.classList.add("on"); host.classList.add("rd-on");
+        if (tour.on || REDUCED) showPh(1); else showPh(ph);                 // a manual choice keeps the take on screen
+      }
+      function next() {                                                     // the tour's next step
+        const list = R.tour[S.act.id] || [], i = list.indexOf(S.site.id);
+        tour.acc = 0;
+        if (ph === 1 && i >= 0 && i + 1 < list.length) { setSiteId(list[i + 1]); return; }
+        if (ph === 1) { showPh(2); return; }
+        if (ph === 2) { showPh(3); return; }
+        tour.pre = false;
+        const ai = acts.findIndex((a) => a.id === S.act.id), na = acts[(ai + 1) % acts.length], first = (R.tour[na.id] || [])[0];
+        const st = first && sites.find((x) => x.id === first);
+        if (st) { S.part = st.part; if (st.side !== "C") S.side = st.side; S.site = resolveSite(); cam.wholeFrom = clock.t; legend(); }
+        shown = ""; setAct(na.id);
+      }
+      const dur3 = () => (ty.s.length / CPS3) + 3.0;
+      function tick(dt) {
+        if (!R) return;
+        if (ph === 2 && !REDUCED) type2(dt);
+        if (ph === 3 && ty.n < ty.s.length) { ty.acc += dt; const n = Math.min(ty.s.length, Math.floor(ty.acc * CPS3)); if (n !== ty.n) { ty.n = n; q(".rd-a").textContent = ty.s.slice(0, n); if (n === ty.s.length) el.classList.remove("typing"); } }
+        if (REDUCED || host.classList.contains("switching")) return;
+        phT += dt;
+        if (tour.on) {
+          if (ph === 3 && !tour.pre && phT > 1) {                           // the next activity's body and signals, during take 3
+            tour.pre = true; const ai = acts.findIndex((a) => a.id === S.act.id), na = acts[(ai + 1) % acts.length], f = (R.tour[na.id] || [])[0];
+            loadBody(na).catch(() => null); if (f) { loadSig(`${na.id}_${f}`).catch(() => null); loadX9(`${na.id}_${f}`).catch(() => null); }
+          }
+          if (phT >= (ph === 1 ? T1 : ph === 2 ? T2 : dur3())) next();
+        } else if (!held && phT >= (ph === 1 ? T1 + 1 : ph === 2 ? T2 : dur3())) showPh(ph % 3 + 1);   // after a manual choice: the takes cycle on that site
+      }
+      const stop = (e) => { if (e.isTrusted) { tour.on = false; el.classList.add("held"); fill1(); } };
+      actSel.addEventListener("change", stop); siteSel.addEventListener("change", stop); range.addEventListener("input", stop); canvas.addEventListener("pointerdown", stop);
+      qa(".rd-tabs button").forEach((b) => b.addEventListener("click", (e) => { stop(e); held = +b.dataset.ph; showPh(held); }));
+      J("data/reads.json").then((d) => { R = d; sync(); }).catch((e) => { console.error(e); el.hidden = true; });
+      api.reads = { get tour() { return { ...tour }; }, get ph() { return ph; }, sync, next, showPh: (n) => showPh(n), get data() { return R; } };
+      return { sync, tick };
+    })();
+    onTag = reads.sync;
 
     // ---- first load: the default activity, then the entrance (the first device alone, the other wearings one after another)
     Promise.all([loadBody(S.act), loadSig(sigKey()), loadX9(sigKey()).catch((e) => { console.error(e); return null; })]).then(([Bn]) => {

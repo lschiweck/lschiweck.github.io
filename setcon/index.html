@@ -21,7 +21,7 @@
 <script>try { var t = localStorage.getItem("setcon-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="preload" href="fonts/InstrumentSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="frame/frame.css?v=20261126a">
-<link rel="stylesheet" href="styles.css?v=20261125h">
+<link rel="stylesheet" href="styles.css?v=20261208p">
 </head>
 <body>
 
@@ -58,6 +58,31 @@
       <div class="hint" id="hint">Drag to look around</div>
       <div class="viewctl"><div class="tabs sm" id="viewSeg" role="group" aria-label="View" hidden><button type="button" data-view="body" aria-pressed="true">Whole body</button><button type="button" data-view="close" aria-pressed="false">Close-up</button></div><button type="button" class="autoBtn" id="autoView" hidden>Resume automatic view</button></div>
       <div class="status" id="status">Loading the body…</div>
+    </div>
+    <!-- v455 (08.12.2026): the GIF's three takes on this body (app.js reads, data/reads.json): wear it anywhere, any text is a
+         class, ask in plain language; model outputs on the page's own clips. In the stage's grid cell (the body moves right),
+         under the stage on phones. -->
+    <div class="reads" id="reads">
+      <div class="rd-tabs" role="group" aria-label="What SetCon does"><button type="button" data-ph="1">Wear it anywhere</button><button type="button" data-ph="2">Any text is a class</button><button type="button" data-ph="3">Ask in plain language</button></div>
+      <p class="rd-take" aria-live="off"></p>
+      <div class="rd-ph" data-ph="1">
+        <div class="rd-chips"></div>
+        <p class="rd-on"></p>
+        <p class="rd-word"></p>
+        <div class="rd-rows"></div>
+        <p class="rd-foot"><span class="rd-agree"></span></p>
+      </div>
+      <div class="rd-ph" data-ph="2">
+        <p class="rd-sub">no retraining · eight classes, each typed as plain text</p>
+        <div class="rd-rows rd-trows"></div>
+      </div>
+      <div class="rd-ph" data-ph="3">
+        <div class="rd-card">
+          <p class="rd-lm">SetCon-LM · <span class="rd-dev"></span></p>
+          <p class="rd-q"><b>Q</b> <span></span></p>
+          <p class="rd-a"></p>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -258,7 +283,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="app.js?v=20261125h"></script>
+<script src="app.js?v=20261208p"></script>
 <script src="config.js"></script>
 <script src="frame/frame.js?v=20261126a"></script>
 </body>

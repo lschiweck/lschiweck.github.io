@@ -479,3 +479,63 @@ input[type="range"]:hover::-webkit-slider-thumb, input[type="range"]:active::-we
   .hero-text > *, .strip { animation: none }
   .stage canvas, .stage .tag, .hint, .seg .ind, .switch i, .switch i::after { transition: none }
 }
+
+/* ---- v455 (08.12.2026): the GIF's three takes on the hero body (app.js reads). Desktop: the left part of the stage's grid cell
+   (the picture is shifted right by a fifth, app.js resize), text straight on the studio like the GIF; phone: its own row under the
+   stage. Amber marks the device / site as in the GIF, the accent the model's answer. */
+.reads { --rd-mk: #a5630a }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .reads { --rd-mk: #ffc04d } }
+:root[data-theme="dark"] .reads { --rd-mk: #ffc04d }
+.hero-main > .stage { grid-column: 2; grid-row: 1 }
+.hero-main > .reads { grid-column: 2; grid-row: 1; align-self: center; justify-self: start; position: relative; z-index: 2; margin: 0 0 0 clamp(20px, 3vw, 44px); width: min(27rem, 44%);
+  color: var(--ink-2); opacity: 0; transition: opacity .6s var(--ease); pointer-events: none; text-shadow: 0 0 8px var(--studio-1), 0 0 18px var(--studio-1) }
+.reads.on { opacity: 1 }
+.reads p { margin: 0 }
+.rd-tabs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; pointer-events: auto; text-shadow: none }
+.rd-tabs button { font: inherit; font-size: 0.75rem; color: var(--ink-3); background: none; border: 0; padding: 2px 0; cursor: pointer; border-bottom: 1.5px solid transparent }
+.rd-tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink) }
+.rd-take { font-size: clamp(1.6rem, 2.6vw, 2.35rem); line-height: 1.1; letter-spacing: -0.015em; color: var(--ink); font-weight: 480; margin-bottom: 12px !important }
+.rd-ph { display: none }
+.reads[data-ph="1"] .rd-ph[data-ph="1"], .reads[data-ph="2"] .rd-ph[data-ph="2"], .reads[data-ph="3"] .rd-ph[data-ph="3"] { display: block; animation: rdIn .35s var(--ease) }
+@keyframes rdIn { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+.rd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; text-shadow: none }
+.rd-chip { font-size: 0.8125rem; padding: 2px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); background: color-mix(in oklab, var(--studio-1) 70%, transparent) }
+.rd-chip.on { background: var(--rd-mk); color: var(--studio-1); box-shadow: none; font-weight: 560 }
+.rd-on { font-size: clamp(1.1rem, 1.7vw, 1.5rem); color: var(--rd-mk); font-weight: 540; line-height: 1.2 }
+.rd-word { font-size: clamp(1.7rem, 3vw, 2.7rem); line-height: 1.08; color: var(--accent); font-weight: 520; letter-spacing: -0.015em; margin: 2px 0 12px !important }
+.rd-rows { display: grid; grid-template-columns: max-content minmax(3rem, 1fr) 2.8rem; gap: 6px 12px; align-items: center; font-size: 0.9375rem; font-variant-numeric: tabular-nums }
+.rd-row { display: contents }
+.rd-c { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2) }
+.rd-row.win .rd-c, .rd-row.win .rd-p { color: var(--accent); font-weight: 560 }
+.rd-bar { height: 7px; border-radius: 4px; background: color-mix(in oklab, var(--hl-base) 50%, transparent) }
+.rd-bar i { display: block; height: 100%; border-radius: 4px; background: var(--ink-3); transition: width .6s var(--ease) }
+.rd-row.win .rd-bar i { background: var(--accent) }
+.rd-p { text-align: right; color: var(--ink-2) }
+.rd-foot { font-size: 0.8125rem; color: var(--ink-3); margin-top: 10px !important }
+.rd-sub { font-size: 0.875rem; color: var(--ink-3); margin: -6px 0 12px !important }
+.rd-trows { gap: 5px 12px }
+.rd-trows .rd-bar i, .rd-trows .rd-p { transition: width .7s var(--ease), opacity .4s var(--ease) }
+.rd-trows:not(.grown) .rd-bar i { width: 0 !important }
+.rd-trows:not(.grown) .rd-p { opacity: 0 }
+.rd-new { display: block; font-style: normal; font-size: 0.6875rem; color: var(--rd-mk); font-weight: 560; letter-spacing: 0.01em }
+.rd-card { border: 1.5px solid var(--rd-mk); border-radius: 12px; padding: 14px 16px 16px; background: color-mix(in oklab, var(--studio-1) 72%, transparent); text-shadow: none; min-height: 13.5rem }
+.rd-lm { font-size: 0.8125rem; color: var(--rd-mk); font-weight: 560 }
+.rd-q { font-size: 0.9375rem; color: var(--ink-2); margin: 4px 0 10px !important }
+.rd-q b { color: var(--rd-mk); font-weight: 600 }
+.rd-a { font-size: clamp(1.15rem, 1.75vw, 1.5rem); line-height: 1.32; color: var(--ink); font-weight: 440; letter-spacing: -0.005em }
+.reads.typing .rd-a::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: var(--ink-2) }
+@media (max-width: 1100px) { .hero-main > .reads { width: min(24rem, 46%) } .rd-rows { font-size: 0.8125rem } }
+@media (max-width: 760px) {
+  .hero-main > .stage { grid-column: 1; grid-row: 2 }
+  .hero-main > .reads { grid-column: 1; grid-row: 3; align-self: auto; justify-self: stretch; width: auto; margin: 0; padding: 16px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+    background: var(--panel); text-shadow: none; min-height: 25rem }
+  .rd-rows { grid-template-columns: minmax(0, 1.6fr) minmax(2.5rem, 1fr) 2.6rem; font-size: 0.875rem }
+  .rd-c { white-space: normal }
+}
+@media (prefers-reduced-motion: reduce) { .reads, .rd-bar i, .rd-trows .rd-p { transition: none } .rd-ph { animation: none !important } }
+/* v455: a soft studio-coloured veil over the left part of the stage, behind the takes (desktop), so the close-up never runs behind the text */
+@media (min-width: 761px) {
+  .hero-main > .stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .6s var(--ease);
+    background: linear-gradient(90deg, color-mix(in oklab, var(--studio-1) 96%, transparent) 0%, color-mix(in oklab, var(--studio-1) 90%, transparent) 46%, color-mix(in oklab, var(--studio-1) 0%, transparent) 66%) }
+}
+@media (min-width: 761px) { .hero-main > .stage.rd-on::after { opacity: 1 } }
